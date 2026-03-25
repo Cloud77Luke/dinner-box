@@ -8,6 +8,7 @@ import { PickOut } from '@/lib/types';
 
 export default function SummaryPage() {
   const [picks, setPicks] = useState<PickOut[]>([]);
+  const [isDark, setIsDark] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -16,6 +17,8 @@ export default function SummaryPage() {
       router.push('/login');
       return;
     }
+    const savedTheme = localStorage.getItem('dinner-box-theme');
+    setIsDark(savedTheme === 'dark');
     loadData();
   }, [router]);
 
@@ -24,20 +27,31 @@ export default function SummaryPage() {
     setPicks(data);
   };
 
+  const toggleTheme = () => {
+    const newDark = !isDark;
+    setIsDark(newDark);
+    localStorage.setItem('dinner-box-theme', newDark ? 'dark' : 'light');
+  };
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     return `${date.getMonth() + 1}月${date.getDate()}日 ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
   };
 
   return (
-    <div className="container">
+    <div className={`container ${isDark ? 'dark' : 'light'}`}>
       <header>
         <h1>本周总结</h1>
-        <nav>
-          <Link href="/">抽选</Link>
-          <Link href="/restaurants">餐厅管理</Link>
-          <Link href="/history">历史记录</Link>
-        </nav>
+        <div className="header-actions">
+          <button className="theme-toggle" onClick={toggleTheme} aria-label="切换主题">
+            {isDark ? '🌙' : '☀️'}
+          </button>
+          <nav>
+            <Link href="/">抽选</Link>
+            <Link href="/restaurants">餐厅管理</Link>
+            <Link href="/history">历史记录</Link>
+          </nav>
+        </div>
       </header>
 
       <div className="card">
@@ -46,19 +60,15 @@ export default function SummaryPage() {
           <div className="empty-state">
             <p>本周还没有抽选记录</p>
             <p style={{ marginTop: '10px' }}>
-              <Link href="/" style={{ color: '#f5576c' }}>去抽选</Link>
+              <Link href="/">去抽选</Link>
             </p>
           </div>
         ) : (
           <div>
             {picks.map((pick) => (
               <div key={pick.id} className="history-item">
-                <img
-                  src={pick.image || `https://picsum.photos/seed/${pick.id}/60/60?grayscale`}
-                  alt={pick.name}
-                />
                 <div>
-                  <div className="name" style={{ fontWeight: 500 }}>{pick.name}</div>
+                  <div style={{ fontWeight: 500 }}>{pick.name}</div>
                   <div className="date">{formatDate(pick.picked_at)}</div>
                 </div>
               </div>
@@ -69,7 +79,7 @@ export default function SummaryPage() {
 
       <div className="card">
         <h2 style={{ marginBottom: '15px' }}>本周统计</h2>
-        <p style={{ color: 'rgba(255,255,255,0.7)' }}>
+        <p>
           共抽选了 <span style={{ color: '#f5576c', fontWeight: 600 }}>{picks.length}</span> 家餐厅
         </p>
       </div>

@@ -9,8 +9,8 @@ import { RestaurantOut } from '@/lib/types';
 export default function RestaurantsPage() {
   const [restaurants, setRestaurants] = useState<RestaurantOut[]>([]);
   const [newName, setNewName] = useState('');
-  const [newImage, setNewImage] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [isDark, setIsDark] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -19,6 +19,8 @@ export default function RestaurantsPage() {
       router.push('/login');
       return;
     }
+    const savedTheme = localStorage.getItem('dinner-box-theme');
+    setIsDark(savedTheme === 'dark');
     loadRestaurants();
   }, [router]);
 
@@ -27,15 +29,20 @@ export default function RestaurantsPage() {
     setRestaurants(data);
   };
 
+  const toggleTheme = () => {
+    const newDark = !isDark;
+    setIsDark(newDark);
+    localStorage.setItem('dinner-box-theme', newDark ? 'dark' : 'light');
+  };
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
 
     setUploading(true);
     try {
-      await addRestaurant(newName, newImage || null);
+      await addRestaurant(newName, null);
       setNewName('');
-      setNewImage('');
       loadRestaurants();
     } catch (err) {
       console.error(err);
@@ -50,14 +57,19 @@ export default function RestaurantsPage() {
   };
 
   return (
-    <div className="container">
+    <div className={`container ${isDark ? 'dark' : 'light'}`}>
       <header>
         <h1>餐厅管理</h1>
-        <nav>
-          <Link href="/">抽选</Link>
-          <Link href="/summary">本周总结</Link>
-          <Link href="/history">历史记录</Link>
-        </nav>
+        <div className="header-actions">
+          <button className="theme-toggle" onClick={toggleTheme} aria-label="切换主题">
+            {isDark ? '🌙' : '☀️'}
+          </button>
+          <nav>
+            <Link href="/">抽选</Link>
+            <Link href="/summary">本周总结</Link>
+            <Link href="/history">历史记录</Link>
+          </nav>
+        </div>
       </header>
 
       <div className="card">
@@ -69,13 +81,6 @@ export default function RestaurantsPage() {
             placeholder="餐厅名称"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-          />
-          <input
-            type="text"
-            className="input"
-            placeholder="图片 URL（可选，留空使用默认图片）"
-            value={newImage}
-            onChange={(e) => setNewImage(e.target.value)}
           />
           <button type="submit" className="btn" disabled={uploading || !newName.trim()}>
             {uploading ? '添加中...' : '添加餐厅'}
@@ -92,20 +97,18 @@ export default function RestaurantsPage() {
         ) : (
           <div className="restaurant-grid">
             {restaurants.map((r) => (
-              <div key={r.id} className="restaurant-card">
-                <img
-                  src={r.image || `https://picsum.photos/seed/${r.id}/200/150?grayscale`}
-                  alt={r.name}
-                />
+              <div key={r.id} className="restaurant-card no-image">
                 <div className="name">{r.name}</div>
                 <button
                   onClick={() => handleDelete(r.id)}
                   style={{
                     width: '100%',
                     padding: '10px',
-                    background: 'rgba(245, 87, 108, 0.2)',
+                    marginTop: '15px',
+                    background: 'rgba(245, 87, 108, 0.15)',
                     color: '#f5576c',
                     border: 'none',
+                    borderRadius: '8px',
                     cursor: 'pointer',
                   }}
                 >
